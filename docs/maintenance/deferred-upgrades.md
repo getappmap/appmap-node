@@ -71,7 +71,7 @@ finding reappears.
 
 ## Retiring the suppressions
 
-The list is long (48 entries), so it is grouped into blocks that are deleted
+The list is long (51 entries), so it is grouped into blocks that are deleted
 **wholesale**, never audited entry by entry. Each block in `.yarnrc.yml`
 carries a `REMOVE WHEN:` line naming its trigger. The mapping:
 
@@ -82,11 +82,11 @@ carries a `REMOVE WHEN:` line naming its trigger. The mapping:
 | Drop support for vitest < 4 | `@vitest/mocker`, vitest, tinypool | 5 |
 | Raise `engines.node` to 20 | serialize-javascript | 3 |
 | Raise `engines.node` to 20.17 | `glob (deprecation)`, and drop or retarget the `node-gyp` pin in `resolutions` | 1 |
-| Raise `engines.node` to 20.17 **and** wait for npm/`@npmcli`/typescript-eslint to adopt glob 14 / minimatch 11 | glob / minimatch | 1 |
+| Raise `engines.node` to 20.17 **and** wait for npm/`@npmcli` to adopt glob 14 / minimatch 11 | glob / minimatch | 4 |
 | Bump mocha past 10.x | `inflight (deprecation)` | 1 |
 | — (unfixable) | `prebuild-install (deprecation)` | 0 |
 
-**41 of the 48 entries go away with just the first three rows.** After any of
+**41 of the 51 entries go away with just the first three rows.** After any of
 these, re-run `yarn npm audit -AR`: if it still exits clean with the block
 deleted, the entries were dead and the deletion is correct. If something
 reappears, the suppression was still load-bearing and the reason will be in the
@@ -119,23 +119,32 @@ block comment.
   declares `engines.node: ^20.17.0 || >=22.9.0`. node-gyp 11.5.0 declares
   `^18.17.0 || >=20.5.0`, which matches our floor.
 
-- **`glob` < 14.0.2 and `minimatch` < 11.0.1** — GHSA-3g3m-2fjr-6pw4
-  (AbortSignal cancellation bypass) and GHSA-g3hv-75wg-m249 (globparts
-  amplification DoS), both moderate. The fixes exist only in new majors
-  published 2026-10-27, and the ecosystem has not caught up:
+- **`glob` and `minimatch`** — four moderate advisories, each a single ID
+  spanning every affected line:
+
+  | Advisory | Affected | Fixed in |
+  | --- | --- | --- |
+  | glob GHSA-3g3m-2fjr-6pw4 (AbortSignal cancellation bypass) | `>=9.0.0 <13.0.7` | 13.0.7, 14.0.2 |
+  | glob GHSA-qxr8-q827-836c (`ignore` lacks `braceExpandMax`) | `>=13.0.5 <=14.0.5` | 14.0.6 |
+  | minimatch GHSA-g3hv-75wg-m249 (globparts amplification DoS) | `<11.0.1` | 11.0.1 |
+  | minimatch GHSA-c859-jr93-m5j4 (`escape()` output mismatch) | `>=7.4.0 <=11.0.7` | 11.0.8 |
+
+  The 9.x and 10.x lines of both packages have no fix, and the chains that
+  hold them:
 
   - glob 10.5.0 / minimatch 9.0.9 via the `node-gyp ^11.5.0` pin → cacache 19.
     Clears with the node-gyp move above.
-  - glob 13.0.6 via npm 11.19.0 (pulled by `@semantic-release/npm`) and
-    `@npmcli/*`. npm 11.21.2, the latest 11.x, still pins `^13.0.6`; npm 12
+  - glob 13.0.7 via npm 11.19.0 (pulled by `@semantic-release/npm`) and
+    `@npmcli/*`. Clear of GHSA-3g3m but inside GHSA-qxr8. npm 11.21.3, the
+    latest 11.x, still pins `glob: ^13.0.6` and `minimatch: ^10.2.5`; npm 12
     declares `^22.22.2 || ^24.15.0 || >=26.0.0`.
   - minimatch 10.2.6 via npm, `@npmcli/*`, `@tufjs/models`, `ignore-walk`,
-    typescript-eslint and eslint. eslint 10.15.0 moves to `^11.0.5`, but
-    bumping it alone would not retire the ID.
+    and the locked eslint 10.0.2 / typescript-eslint 8.56.1. eslint 10.15+ and
+    typescript-eslint 8.74 have moved to minimatch 11, but bumping them would
+    not retire any ID while npm still holds 10.x.
 
-  Both are single advisory IDs spanning every affected line, so they are
-  retired only when the last of these chains moves. Exposure is nil: all of
-  it globs repo-controlled patterns at dev or release time.
+  So they are retired only when the last of these chains moves. Exposure is
+  nil: all of it globs repo-controlled patterns at dev or release time.
 
   `test/pnpm-compat` hit the same pair through `fsevents` → `node-gyp: latest`;
   it was cleared there by re-resolving to node-gyp 13.1.0, which has no
