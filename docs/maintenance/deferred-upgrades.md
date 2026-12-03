@@ -71,13 +71,13 @@ finding reappears.
 
 ## Retiring the suppressions
 
-The list is long (47 entries), so it is grouped into blocks that are deleted
+The list is long (48 entries), so it is grouped into blocks that are deleted
 **wholesale**, never audited entry by entry. Each block in `.yarnrc.yml`
 carries a `REMOVE WHEN:` line naming its trigger. The mapping:
 
 | Do this | Delete these blocks | Entries freed |
 | --- | --- | --- |
-| Move `test/next` off the Next 14 line | next | 25 |
+| Move `test/next` off the Next 14 line | next | 26 |
 | Drop support for vitest < 3 | vitest (UI), vite, esbuild | 10 |
 | Drop support for vitest < 4 | `@vitest/mocker`, vitest, tinypool | 5 |
 | Raise `engines.node` to 20 | serialize-javascript | 3 |
@@ -86,7 +86,7 @@ carries a `REMOVE WHEN:` line naming its trigger. The mapping:
 | Bump mocha past 10.x | `inflight (deprecation)` | 1 |
 | — (unfixable) | `prebuild-install (deprecation)` | 0 |
 
-**40 of the 47 entries go away with just the first three rows.** After any of
+**41 of the 48 entries go away with just the first three rows.** After any of
 these, re-run `yarn npm audit -AR`: if it still exits clean with the block
 deleted, the entries were dead and the deletion is correct. If something
 reappears, the suppression was still load-bearing and the reason will be in the
@@ -146,9 +146,9 @@ block comment.
 
 ## Blocked on dropping Next < 15
 
-- **`next` 14.2.35 in `test/next`** — 25 advisories (critical/high/moderate/low).
+- **`next` 14.2.35 in `test/next`** — 26 advisories (critical/high/moderate/low).
   Every fix landed in 15.5.x or later; the highest floor required is
-  **15.5.28**.
+  **15.5.29**.
 
   **14.2.35 is the last stable 14.x** — only canaries beyond it — so there is
   no headroom whatsoever within the major. It is the major bump or nothing.
