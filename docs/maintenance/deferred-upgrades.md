@@ -1,7 +1,7 @@
 # Deferred dependency upgrades
 
 Maintainer reference for the accepted `yarn npm audit -AR` findings and the
-version floors that unblock them. Written 2026-08-17, last reviewed 2026-11-17.
+version floors that unblock them. Written 2026-08-17, last reviewed 2026-12-03.
 
 `yarn npm audit -AR` should exit clean. It does so because every finding below
 is listed by advisory ID in `npmAuditIgnoreAdvisories` in `.yarnrc.yml`, with a
@@ -71,23 +71,22 @@ finding reappears.
 
 ## Retiring the suppressions
 
-The list is long (51 entries), so it is grouped into blocks that are deleted
+The list is long (47 entries), so it is grouped into blocks that are deleted
 **wholesale**, never audited entry by entry. Each block in `.yarnrc.yml`
 carries a `REMOVE WHEN:` line naming its trigger. The mapping:
 
 | Do this | Delete these blocks | Entries freed |
 | --- | --- | --- |
 | Move `test/next` off the Next 14 line | next | 25 |
-| Drop support for vitest < 3 | vitest (UI), vite, esbuild | 11 |
+| Drop support for vitest < 3 | vitest (UI), vite, esbuild | 10 |
 | Drop support for vitest < 4 | `@vitest/mocker`, vitest, tinypool | 5 |
 | Raise `engines.node` to 20 | serialize-javascript | 3 |
 | Raise `engines.node` to 20.17 | `glob (deprecation)`, and drop or retarget the `node-gyp` pin in `resolutions` | 1 |
-| Raise `engines.node` to 20.17 **and** wait for npm/`@npmcli`/typescript-eslint to adopt glob 14 / minimatch 11 | glob / minimatch | 2 |
+| Raise `engines.node` to 20.17 **and** wait for npm/`@npmcli`/typescript-eslint to adopt glob 14 / minimatch 11 | glob / minimatch | 1 |
 | Bump mocha past 10.x | `inflight (deprecation)` | 1 |
-| — (waiting on upstream to publish any fix) | braces, sprintf-js | 2 |
 | — (unfixable) | `prebuild-install (deprecation)` | 0 |
 
-**41 of the 51 entries go away with just the first three rows.** After any of
+**40 of the 47 entries go away with just the first three rows.** After any of
 these, re-run `yarn npm audit -AR`: if it still exits clean with the block
 deleted, the entries were dead and the deletion is correct. If something
 reappears, the suppression was still load-bearing and the reason will be in the
@@ -216,36 +215,37 @@ block comment.
   A second `vitest` advisory sits in the same bucket under its own
   `REMOVE WHEN: support for vitest < 4` block.
 
-## No fix published upstream
+## Dead entries
 
-Distinct from the deprecation notices below: these are real advisories whose
-*entire* released history is vulnerable, so there is no version floor to wait
-on — only an upstream release. Re-check both whenever this document is
-reviewed; a single `yarn up -R` clears them the day a fix lands.
-
-Before concluding "no fix published", check `yarn config get npmMinimalAgeGate`.
-A non-zero gate (it can come from your personal `~/.yarnrc.yml`, not just this
-repo) makes `yarn up` silently skip releases younger than the window, which
-looks identical to no release existing. Confirm against the registry itself:
+Deleting blocks wholesale catches nothing while their trigger is still far
+off, and advisories do go away underneath them: GitHub withdraws some outright
+and re-issues others under a new npm ID when the affected range is corrected.
+Either way the old ID silently stops matching. On review, list the IDs that
+no longer fire by auditing with every numeric ID removed:
 
 ```
-curl -s https://registry.npmjs.org/braces | jq '.["dist-tags"].latest'
+grep -oE '"[0-9]+"' .yarnrc.yml | tr -d '"' | sort -u > /tmp/listed
+cp .yarnrc.yml /tmp/yarnrc.bak
+sed -i '/^\s*- "[0-9]\+"$/d' .yarnrc.yml
+yarn npm audit -AR --json | jq -r '.children.ID|tostring' | sort -u > /tmp/live
+cp /tmp/yarnrc.bak .yarnrc.yml
+comm -23 /tmp/listed /tmp/live
 ```
 
-As of 2026-10-06 both really are stale — `braces` 3.0.3 is from 2024-05-21 and
-`sprintf-js` 1.1.3 from 2023-09-11, decisively older than any plausible gate.
+The 2026-12-03 review dropped four this way: the `braces` (GHSA-vfj7-8cjw-p6xm)
+and `sprintf-js` (GHSA-hp3w-g68c-fv3c) advisories were withdrawn in
+October 2026, one vite 5.4.21 entry no longer matches that version, and the
+glob AbortSignal advisory (GHSA-3g3m-2fjr-6pw4) was re-issued under a new ID.
 
-- **`braces` 3.0.3** via `micromatch` 4.0.8 (jest, semantic-release) and
-  `chokidar` 3.6.0 — GHSA-vfj7-8cjw-p6xm, high, stack exhaustion on deeply
-  nested patterns. The advisory range is `<=3.0.3` and **3.0.3 is the latest
-  release**; `micromatch@latest` is still 4.0.8 and still pins `^3.0.3`, so
-  bumping micromatch would not help either.
+Before concluding that no fix is published for a live entry, check
+`yarn config get npmMinimalAgeGate`. A non-zero gate (it can come from your
+personal `~/.yarnrc.yml`, not just this repo) makes `yarn up` silently skip
+releases younger than the window, which looks identical to no release
+existing. Confirm against the registry itself:
 
-- **`sprintf-js` 1.0.3** — GHSA-hp3w-g68c-fv3c, moderate, DoS via unbounded
-  precision specifiers. Same shape: the range is `<=1.1.3` and 1.1.3 is the
-  latest release. Reached only through `argparse` 1.0.10 → `js-yaml` 3.15.2 →
-  `@istanbuljs/load-nyc-config` → `babel-plugin-istanbul`, i.e. jest's coverage
-  instrumentation.
+```
+curl -s https://registry.npmjs.org/<pkg> | jq '.["dist-tags"].latest, .time'
+```
 
 ## Unfixable at any version floor
 
