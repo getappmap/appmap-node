@@ -280,6 +280,17 @@ could not be reached by bumping:
 Both should be re-evaluated when the version floors move — the node-gyp pin in
 particular becomes unnecessary once Node 18 is dropped.
 
+`test/pnpm-compat` carries one override of its own, to stay clean without a
+suppression list:
+
+- **`tar: ^8.0.2`** — its only tar consumer is node-gyp 13.1.0 (optional, via
+  `fsevents` → `node-gyp: latest`), which declares `tar: ^7.5.7`. Every tar 7.x
+  is affected by the late-2026 wave of tar advisories, fixed only in 8.x
+  (floor 8.0.2), so this forces tar across a major that node-gyp has not been
+  tested against, and past tar 8's `engines.node: >=22`. Both are moot only
+  because node-gyp never runs in that tree — fsevents ships a prebuilt binary.
+  Drop the override once node-gyp itself takes tar 8.
+
 ## Dependabot
 
 **Dependabot, not `yarn npm audit`, is the security signal for this repo.** It

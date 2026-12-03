@@ -4,5 +4,8 @@
   "private": true,
   "dependencies": {
     "vitest": "^4.1.12"
+  },
+  "resolutions": {
+    "tar": "^8.0.2"
   }
 }
