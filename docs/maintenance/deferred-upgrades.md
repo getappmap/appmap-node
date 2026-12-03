@@ -71,7 +71,7 @@ finding reappears.
 
 ## Retiring the suppressions
 
-The list is long (51 entries), so it is grouped into blocks that are deleted
+The list is long (70 entries), so it is grouped into blocks that are deleted
 **wholesale**, never audited entry by entry. Each block in `.yarnrc.yml`
 carries a `REMOVE WHEN:` line naming its trigger. The mapping:
 
@@ -83,10 +83,11 @@ carries a `REMOVE WHEN:` line naming its trigger. The mapping:
 | Raise `engines.node` to 20 | serialize-javascript | 3 |
 | Raise `engines.node` to 20.17 | `glob (deprecation)`, and drop or retarget the `node-gyp` pin in `resolutions` | 1 |
 | Raise `engines.node` to 20.17 **and** wait for npm/`@npmcli` to adopt glob 14 / minimatch 11 | glob / minimatch | 4 |
+| Raise `engines.node` to 22 **and** wait for npm/node-gyp/sqlite3 to adopt tar 8 | tar | 19 |
 | Bump mocha past 10.x | `inflight (deprecation)` | 1 |
 | — (unfixable) | `prebuild-install (deprecation)` | 0 |
 
-**41 of the 51 entries go away with just the first three rows.** After any of
+**41 of the 70 entries go away with just the first three rows.** After any of
 these, re-run `yarn npm audit -AR`: if it still exits clean with the block
 deleted, the entries were dead and the deletion is correct. If something
 reappears, the suppression was still load-bearing and the reason will be in the
@@ -152,6 +153,25 @@ block comment.
 
 - **`sqlite3`.** 6.x moves to node-gyp 12.x but declares
   `engines.node: >=20.17.0`.
+
+## Blocked on tar 8
+
+- **`tar` 7.5.24** — 19 advisories (high, one moderate) from a single wave:
+  symlink containment bypasses, PAX/GNU header parsing differentials and
+  attribute injection, unbounded memory or CPU, and crashes. Every one is
+  fixed only in **tar 8** (floor 8.0.2; 7.5.24 itself cleared a twentieth).
+
+  tar 8 declares `engines.node: >=22`, and nothing in the root tree accepts
+  it: npm 11 pins `^7.5.22` (npm 12 too), node-gyp 13 `^7.5.7`, pacote 22
+  `^7.4.3`, and sqlite3 6 `^7.5.10`. The root `tar` resolution (see below)
+  keeps every copy on the latest 7.x, which is the best available today.
+
+  Exposure is nil: npm only unpacks what it packed itself, node-gyp and the
+  sqlite3 source build never run here (both native modules ship prebuilt
+  binaries), and no test extracts an archive.
+
+  `test/pnpm-compat` is clear: its only consumer is an inert node-gyp, so it
+  overrides tar to 8 instead (see below).
 
 ## Blocked on dropping Next < 15
 
@@ -268,7 +288,7 @@ curl -s https://registry.npmjs.org/<pkg> | jq '.["dist-tags"].latest, .time'
 
 ## Active `resolutions` overrides
 
-Two entries in the root `package.json` exist purely to fix advisories that
+Four entries in the root `package.json` exist purely to fix advisories that
 could not be reached by bumping:
 
 - **`node-gyp: ^11.5.0`** — three different *optional* node-gyp entries (8.4.1
@@ -286,7 +306,16 @@ could not be reached by bumping:
   neither Next test app contains any CSS or postcss config, so postcss is
   loaded by the build pipeline without being meaningfully exercised.
 
-Both should be re-evaluated when the version floors move — the node-gyp pin in
+- **`rollup: ^4.59.0`** — vite 5.4.21 and 7.3.7 take rollup `^4.x`; the floor
+  pins in the GHSA-mw96-cpmx-2vgc fix.
+
+- **`tar: ^7.5.24`** — sqlite3 5.1.7 declares `tar: ^6.1.11`, and every 6.x is
+  affected by a long list of advisories. This moves it, together with npm's,
+  pacote's and node-gyp's copies, to the latest 7.x. Was an exact `7.5.22`
+  until 7.5.24 shipped a fix; it is now a floor so later 7.x security releases
+  arrive with a plain `yarn up -R tar`. See [Blocked on tar 8](#blocked-on-tar-8).
+
+All of them should be re-evaluated when the version floors move — the node-gyp pin in
 particular becomes unnecessary once Node 18 is dropped.
 
 `test/pnpm-compat` carries one override of its own, to stay clean without a
@@ -294,9 +323,9 @@ suppression list:
 
 - **`tar: ^8.0.2`** — its only tar consumer is node-gyp 13.1.0 (optional, via
   `fsevents` → `node-gyp: latest`), which declares `tar: ^7.5.7`. Every tar 7.x
-  is affected by the late-2026 wave of tar advisories, fixed only in 8.x
-  (floor 8.0.2), so this forces tar across a major that node-gyp has not been
-  tested against, and past tar 8's `engines.node: >=22`. Both are moot only
+  is affected by the advisories under [Blocked on tar 8](#blocked-on-tar-8),
+  so this forces tar across a major that node-gyp has not been tested
+  against, and past tar 8's `engines.node: >=22`. Both are moot only
   because node-gyp never runs in that tree — fsevents ships a prebuilt binary.
   Drop the override once node-gyp itself takes tar 8.
 
