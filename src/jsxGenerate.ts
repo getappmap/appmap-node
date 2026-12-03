@@ -100,12 +100,27 @@ const jsxHandlers: Dispatch = {
     state.write("}");
   },
 };
+
+// Overrides for node types astring does generate, but incompletely.
+const fixupHandlers: Dispatch = {
+  // astring drops the options argument (import attributes) and the phase.
+  ImportExpression(node: Node, state: State) {
+    state.write(node.phase ? `import.${node.phase}(` : "import(");
+    this[node.source.type](node.source, state);
+    if (node.options) {
+      state.write(", ");
+      this[node.options.type](node.options, state);
+    }
+    state.write(")");
+  },
+};
 /* eslint-enable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument */
 
-// Astring generator extended with JSX node handlers.
+// Astring generator extended with JSX node handlers and fixups.
 // Usage: generate(ast, { generator: jsxGenerator })
 export const jsxGenerator = Object.assign(
   {} as typeof GENERATOR & Record<string, (node: Node, state: State) => void>,
   GENERATOR,
   jsxHandlers,
+  fixupHandlers,
 );

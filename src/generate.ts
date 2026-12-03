@@ -9,13 +9,14 @@ export function call_(
     type: "CallExpression",
     callee,
     arguments: args,
+    optional: false,
   };
 }
 
 export function assignment(
-  left: ESTree.Expression,
+  left: ESTree.AssignmentExpression["left"],
   right: ESTree.Expression,
-  operator = "=",
+  operator: ESTree.AssignmentOperator = "=",
 ): ESTree.ExpressionStatement {
   return {
     type: "ExpressionStatement",
@@ -39,6 +40,7 @@ export function member(
       object,
       property,
       computed: property.type !== "Identifier",
+      optional: false,
     };
   }
 
@@ -50,7 +52,10 @@ export function memberId(base: string, ...ids: string[]): ESTree.MemberExpressio
   return member(identifier(base), ...ids);
 }
 
-export type LiteralValue = ESTree.Literal["value"];
+// BigInt and RegExp literals need extra properties (bigint, regex), and a null
+// value is ambiguous with an unrepresentable RegExp, so stick to the values
+// which a plain { type, value } literal can represent unambiguously.
+export type LiteralValue = string | number | boolean;
 
 export function literal(value: LiteralValue): ESTree.Literal {
   return { type: "Literal", value };
@@ -72,6 +77,7 @@ export function toArrowFunction(
     async: f.async,
     body: f.body ?? { type: "BlockStatement", body: [] },
     expression: false,
+    generator: false,
   };
 }
 

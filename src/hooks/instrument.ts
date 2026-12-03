@@ -217,6 +217,7 @@ function wrapLambda(
     type: "ArrowFunctionExpression",
     async: lambda.async,
     expression: false,
+    generator: false,
     params: [
       {
         type: "RestElement",
@@ -359,7 +360,7 @@ function methodHasName(
 }
 
 // returns the export name if expr is a CommonJS export member
-function exportName(expr: ESTree.Expression): ESTree.Identifier | undefined {
+function exportName(expr: ESTree.AssignmentExpression["left"]): ESTree.Identifier | undefined {
   if (expr.type === "MemberExpression" && isId(expr.object, "exports")) {
     const { property } = expr;
     if (isId(property)) return property;
