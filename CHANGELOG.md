@@ -1,3 +1,21 @@
+# [2.28.0](https://github.com/getappmap/appmap-node/compare/v2.27.1...v2.28.0) (2026-12-03)
+
+
+### Bug Fixes
+
+* Describe items of arrays whose first element is falsy ([b94fc55](https://github.com/getappmap/appmap-node/commit/b94fc556dac90ea7d9de49dd07d8ce43ce87bbea))
+* Describe objects referenced from several places in each of them ([0a77938](https://github.com/getappmap/appmap-node/commit/0a77938242db1de554f1ddddc1366b70c21e78d7))
+* **prisma:** Record SQL queries in the call which made them ([ff72d1c](https://github.com/getappmap/appmap-node/commit/ff72d1ca6a9ef7498a9998ef296e58a3fba8e42e))
+* Record array item schemas as a list, as the spec requires ([b3bbacb](https://github.com/getappmap/appmap-node/commit/b3bbacb3d834009718abdb7c60fbd6b4dc36178b)), closes [#263](https://github.com/getappmap/appmap-node/issues/263)
+* record http server requests as well-nested subtrees ([8d0dd06](https://github.com/getappmap/appmap-node/commit/8d0dd0698f365ed0ed45621790909d1b7886567a))
+* write buffered events out in order as async calls complete ([c1f54ec](https://github.com/getappmap/appmap-node/commit/c1f54ecaab20bc4b145e7de670b68b30e91fbbfe))
+
+
+### Features
+
+* Describe the items of arrays with mixed element types ([8ba98bb](https://github.com/getappmap/appmap-node/commit/8ba98bbe66fa5ebd81581a6c361eb81da1e63742))
+* Truncate recorded values longer than 1024 characters ([3c72fad](https://github.com/getappmap/appmap-node/commit/3c72fad854b755fe983b40d03b2b0212e4386016))
+
 ## [2.27.1](https://github.com/getappmap/appmap-node/compare/v2.27.0...v2.27.1) (2026-10-06)
 
 
