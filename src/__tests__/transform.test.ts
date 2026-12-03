@@ -30,6 +30,16 @@ describe(transform, () => {
     expect(code).toBe('"😀 𝌆";\n"/foo/";\n');
   });
 
+  it("preserves dynamic import options and phase", () => {
+    const code = transform(
+      'import("./a.json", { with: { type: "json" } }); import.source("./b.wasm");',
+      new URL("file:///foo"),
+      [new TestHook(/foo/)],
+    );
+    expect(code).toContain('import("./a.json", {\n  with: {\n    type: "json"\n  }\n});');
+    expect(code).toContain('import.source("./b.wasm");');
+  });
+
   it("returns original code on error", () => {
     expect(
       transform("'hello'", new URL("file:///foo"), [
