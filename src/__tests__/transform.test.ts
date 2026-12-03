@@ -23,6 +23,13 @@ describe(transform, () => {
     expect(transforms[1]).not.toBeCalled();
   });
 
+  it("preserves astral code point escapes in string literals", () => {
+    const code = transform('"\\u{1F600} \\u{1D306}"', new URL("file:///foo"), [
+      new TestHook(/foo/),
+    ]);
+    expect(code).toBe('"😀 𝌆";\n"/foo/";\n');
+  });
+
   it("returns original code on error", () => {
     expect(
       transform("'hello'", new URL("file:///foo"), [

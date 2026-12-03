@@ -49,6 +49,7 @@ export function transform(program: ESTree.Program): ESTree.Program {
         body: { ...fun.body },
         async: true,
         expression: false,
+        generator: false,
       };
       const thisFile = call_(identifier("require"), literal(__filename));
       const injectConfig = member(thisFile, "injectConfig");
